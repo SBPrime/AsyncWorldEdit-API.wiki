@@ -16,39 +16,64 @@ This is the default edit session provided by the _WorlEdit_ plugin. It allows yo
 
 All operations from **EditSession** are not thread safe and need to be run from the server main thread. Therefore performing operations directly from this class you might lag the server.
 
-## **EditSessionStub**
+In _AsyncWorldEdit_ the **EditSession** this class extends **IEditSession**
+
+## **IEditSession**
+
+This simple interface exposes all features of **EditSession** using an interface.
+
+## **IAweEditSession**
 
 The first edit session provided by _AsyncWorldEdit_ is used only to allow safe and easy creation of sub classes of **EditSession**. Its used only internally and should not be used externally.
 
-## **CancelableEditSession**
+The **IAweEditSession** has one additional feature, it allows you to perform a custom Change action.
 
-This is the second edit session provided by the _AsyncWorldEdit_ plugin. It has all the features that are available in **EditSession**. The **CancelableEditSession** is used internally to process jobs and should not be created externally. Each of those is basically a wrapper around a **ThreadSafeEditSession** and delegates all the operations  to the underlying edit session. Therefore all the operations available in this class are thread safe and can be done on any thread.
-
-The **CancelableEditSession** has one additional feature, it can by canceled. When this is done all block operations end in _IllegalArgumentException(SessionCanceled())_ exception.
-
-    public class CancelabeEditSession extends EditSessionStub {
-       public CancelabeEditSession(ThreadSafeEditSession parent, Mask mask, int jobId);
-       public boolean isCanceled();
-       public void cancel();
+    public interface IAweEditSession extends IEditSession {
+       void doCustomAction(Change change, boolean isDemanding) throws WorldEditException;
     }
 
-## **ThreadSafeEditSession**
+## **ICancelabeEditSession**
 
-The next edit session added by _AsyncWorldEdit_ has all the features that are available in **EditSession**. The only difference between **ThreadSafeEditSession** and **EditSession** is that all operations from the first one are thread safe and can be done on any thread. You can obtain an instance of this class using the **AsyncEditSessionFactory** provided by _AsyncWorldEdit_. 
+This is the second edit session provided by the _AsyncWorldEdit_ plugin. It has all the features that are available in **EditSession**. The **ICancelableEditSession** is used internally to process jobs and should not be created externally. Each of those is basically a wrapper around a **IThreadSafeEditSession** and delegates all the operations  to the underlying edit session. Therefore all the operations available in this class are thread safe and can be done on any thread.
 
-The **ThreadSafeEditSession** provides job handling code and is also responsible for checking if async mode is on for a certain operation (either in the configuration) or its toggled off by the user. Those functions are used mostly by **AsyncEditSession** and should not be used externally. 
+The **ICancelableEditSession** has one additional feature, it can by canceled. When this is done all block operations end in _IllegalArgumentException()_ exception.
 
-    public class ThreadSafeEditSession extends EditSessionStub {
-        public ThreadSafeEditSession(AsyncWorldEditMain plugin,
-                PlayerEntry player, EventBus eventBus, World world,
-                int maxBlocks, @Nullable BlockBag blockBag, EditSessionEvent event);
-        public void setAsyncForced(boolean value);
-        public boolean isAsyncForced();
-        public boolean checkAsync(String operationName);
-        public boolean checkAsync(WorldeditOperations operation);
-        public void resetAsync();
-        public void addAsync(JobEntry job);
-        public void removeAsync(JobEntry job);
+    public interface ICancelabeEditSession extends IAweEditSession {
+       void cancel();
+       int getJobId();
+       IThreadSafeEditSession getParent();
+       IPlayerEntry getPlayer();
+       boolean isCanceled();
+       void resetAsync()
+    }
+
+## **IThreadSafeEditSession**
+
+The next edit session added by _AsyncWorldEdit_ it has all the features that are available in **EditSession**. The only difference between **IThreadSafeEditSession** and **EditSession** is that all operations from the first one are thread safe and can be done on any thread. You can obtain an instance of this interface using the **IAsyncEditSessionFactory** provided by _AsyncWorldEdit_. 
+
+The **IThreadSafeEditSession** provides job handling code and is also responsible for checking if async mode is on for a certain operation (either in the configuration) or its toggled off by the user. It also exposes some more advanced features that are mostly used internally.
+
+    public interface IThreadSafeEditSession extends IAweEditSession {
+        void setAsyncForced(boolean value);
+        boolean isAsyncForced();
+        boolean checkAsync(String operationName);
+        void resetAsync();
+        void addAsync(IJobEntry job);
+        void removeAsync(IJobEntry job);
+        IBlockPlacer getBlockPlacer();
+        EditSessionEvent getEditSessionEvent();
+        EventBus getEventBus();
+        Object getMutex();
+        ChangeSet getRootChangeSet();
+        IPlayerEntry getPlayer();
+        IWorld getCBWorld();
+        boolean setBlock(int jobId, Vector position, BaseBlock block, EditSession.Stage stage) 
+                throws WorldEditException;
+        boolean setBlock(Vector pt, Pattern pat, int jobId) throws MaxChangedBlocksException;
+        boolean setBlock(Vector pt, BaseBlock block, int jobId) throws MaxChangedBlocksException;
+        boolean setBlockIfAir(Vector pt, BaseBlock block, int jobId) throws MaxChangedBlocksException;       
+        Iterator<Change> doUndo();
+        Iterator<Change> doRedo();
     }
 
 ## **AsyncEditSession**
