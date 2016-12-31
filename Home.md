@@ -10,14 +10,6 @@ On this page I'll provide information on the **AsyncWorldEdit API**.
 
 When you are using _AsyncWorldEdit_ you have access to 5 types of **EditSessions**.
 
-## **EditSession**
-
-This is the default edit session provided by the _WorlEdit_ plugin. It allows you to perform some basic world editing operations (mostly all the commands available from commands). In AsyncWorldEdit there are nothing special about it. 
-
-All operations from **EditSession** are not thread safe and need to be run from the server main thread. Therefore performing operations directly from this class you might lag the server.
-
-In _AsyncWorldEdit_ the **EditSession** this class extends **IEditSession**
-
 ## **IEditSession**
 
 This simple interface exposes all features of **EditSession** using an interface.
@@ -67,21 +59,26 @@ The **IThreadSafeEditSession** provides job handling code and is also responsibl
         ChangeSet getRootChangeSet();
         IPlayerEntry getPlayer();
         IWorld getCBWorld();
-        boolean setBlock(int jobId, Vector position, BaseBlock block, EditSession.Stage stage) 
-                throws WorldEditException;
-        boolean setBlock(Vector pt, Pattern pat, int jobId) throws MaxChangedBlocksException;
-        boolean setBlock(Vector pt, BaseBlock block, int jobId) throws MaxChangedBlocksException;
-        boolean setBlockIfAir(Vector pt, BaseBlock block, int jobId) throws MaxChangedBlocksException;       
+        boolean setBlock(int jobId, Vector position, BaseBlock block, 
+                         EditSession.Stage stage) 
+                         throws WorldEditException;
+        boolean setBlock(Vector pt, Pattern pat, int jobId) 
+                         throws MaxChangedBlocksException;
+        boolean setBlock(Vector pt, BaseBlock block, int jobId) 
+                         throws MaxChangedBlocksException;
+        boolean setBlockIfAir(Vector pt, BaseBlock block, int jobId) 
+                         throws MaxChangedBlocksException;       
         Iterator<Change> doUndo();
         Iterator<Change> doRedo();
     }
 
-## **AsyncEditSession**
 
-The last edit session provided by _AsyncWorldEdit_ is the most important one. It is used to async all the _WorldEdit_ operations. In addition to all the features provided by the **ThreadSafeEditSession** it automatically wraps all the operations into separate jobs (**Note:** Simple block set/get does not spawn a new job!). Therefore if you call any of the operations provided by this class from the server main thread its gonna be run on a async thread and won't lag the server.
+## **EditSession**
 
-    public class AsyncEditSession extends ThreadSafeEditSession {
-        public AsyncEditSession(AsyncWorldEditMain plugin,
-                PlayerEntry player, EventBus eventBus, World world,
-                int maxBlocks, @Nullable BlockBag blockBag, EditSessionEvent event);
-    }
+This is the default edit session provided by the _WorlEdit_ plugin. It allows you to perform some basic world editing operations (mostly all the commands available from commands). In AsyncWorldEdit there are nothing special about it. 
+
+All operations from **EditSession** are not thread safe and need to be run from the server main thread. Therefore performing operations directly from this class you might lag the server.
+
+In _AsyncWorldEdit_ the **EditSession** this class implements the **IEditSession**
+
+When you are using the default **EditSession** all _WorldEdit_ operations will be asynced. In addition to all the features provided by the **IThreadSafeEditSession** it automatically wraps all the operations into separate jobs (**Note:** Simple block set/get does not spawn a new job!). Therefore if you call any of the operations provided by this class from the server main thread its gonna be run on a async thread and won't lag the server.
